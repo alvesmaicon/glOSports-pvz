@@ -1,0 +1,25 @@
+--- a/src/Lawn/Widget/NewUserDialog.cpp
++++ b/src/Lawn/Widget/NewUserDialog.cpp
+@@ -23,5 +23,7 @@
+ #include "../../LawnApp.h"
+ #include "../../Resources.h"
+ #include "../LawnCommon.h"
++#include "../System/PlayerInfo.h"
++#include "../System/ProfileMgr.h"
+ #include "widget/WidgetManager.h"
+ 
+@@ -40,6 +42,14 @@
+ 	mNameEditWidget = CreateEditWidget(0, this, this);
+ 	mNameEditWidget->mMaxChars = 12;
+ 	mNameEditWidget->AddWidthCheckFont(FONT_BRIANNETOD16, 220);
++	// A handheld has no keyboard: the first free name is ready to accept
++	if (!isRename && theApp->mIsPortmaster)
++	{
++		std::string aName = "Player";
++		for (int i = 2; theApp->mProfileMgr->GetProfile(aName) != nullptr; i++)
++			aName = "Player " + std::to_string(i);
++		mNameEditWidget->SetText(aName);
++	}
+ 	CalcSize(110, 40);
+ }
+ 

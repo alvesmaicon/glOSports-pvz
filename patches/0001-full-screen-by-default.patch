@@ -1,0 +1,11 @@
+--- a/src/SexyAppFramework/SexyAppBase.cpp
++++ b/src/SexyAppFramework/SexyAppBase.cpp
+@@ -208,7 +208,7 @@
+ #if defined(__IPHONEOS__) || (defined(__ANDROID__) && !defined(__TERMUX__)) || defined(__SWITCH__)
+ 	mIsWindowed = false;
+ #else
+-	mIsWindowed = true;
++	mIsWindowed = false;
+ #endif
+ 	mIsPhysWindowed = true;
+ 	mFullScreenWindow = false;

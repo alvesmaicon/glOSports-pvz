@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Plants vs. Zombies for goodluckOS, without the game: PvZ-PortMaster's engine for armhf.
 #   ./build.sh               the engine, out/pvz/pvz-portable
-#   ./build.sh start         runs it under qemu-arm on Xvfb for 20 s with game/ (main.pak, properties/), or with
-#                            no data; log and screenshot in out/start
+#   ./build.sh app           the App Installer's zip, out/PlantsVsZombies-<version>.zip (APP_VERSION, or git's)
+#   ./build.sh start         runs it under qemu-arm on Xvfb up to its title screen, with game/ (main.pak,
+#                            properties/); log and screenshot in out/start
 # Runs in the glosports-pvz image (Dockerfile); sources and build trees stay in the pvz-work volume.
 set -euo pipefail
 
@@ -11,7 +12,9 @@ IMAGE=glosports-pvz
 
 if [ ! -f /.dockerenv ]; then
     docker image inspect $IMAGE >/dev/null 2>&1 || docker build -t $IMAGE "$HERE"
-    exec docker run --rm -i -v "$HERE:/repo" -v pvz-work:/work $IMAGE /repo/build.sh "$@"
+    # the image has no git identity for this folder
+    export APP_VERSION=${APP_VERSION:-$(git -C "$HERE" describe --tags --always --dirty)}
+    exec docker run --rm -i -v "$HERE:/repo" -v pvz-work:/work -e APP_VERSION $IMAGE /repo/build.sh "$@"
 fi
 
 SRC=/work/src
@@ -26,7 +29,7 @@ SDL_SHA=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
 MIXER=3.2.6
 MIXER_SHA=21ae2d101350e0aae075383c01a51aa5a66f18bf87181fd83df1707926b50569
 OPENMPT=0.8.11
-OPENMPT_SHA=8cb9e1952fa7dc362a31cce97a6c4586de22edf042de427121a8d4919d77e724
+OPENMPT_SHA=ae4066f3b1d2d1dd7989d6cefd94a01a3b4c4ef486a534e4bdb3a70eaad755ca
 
 # A source tarball with a pinned hash, unpacked once into $SRC/<name>
 tarball() {
@@ -81,23 +84,35 @@ build_mixer() {
     touch "$PFX/mixer-$MIXER"
 }
 
-# libopenmpt for the .mo3 music, with its own MP3, Vorbis and zlib code
+# libopenmpt for the .mo3 music; only its makefile package carries the MP3 and Vorbis decoders the samples need
 build_openmpt() {
-    [ -f "$PFX/openmpt-$OPENMPT" ] && return
-    tarball openmpt "https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-$OPENMPT+release.autotools.tar.gz" $OPENMPT_SHA
-    (cd "$SRC/openmpt" && ./configure --host=arm-linux-gnueabihf --prefix="$PFX" \
-        --disable-shared --enable-static --disable-openmpt123 --disable-examples --disable-tests --disable-doxygen-doc \
-        --without-zlib --without-mpg123 --without-ogg --without-vorbis --without-vorbisfile --without-portaudio \
-        --without-portaudiocpp --without-sndfile --without-flac --without-pulseaudio --without-sdl2 \
-        CFLAGS="$ARMFLAGS" CXXFLAGS="$ARMFLAGS" && make -j3 install) > "$BLD/openmpt.log" 2>&1
-    touch "$PFX/openmpt-$OPENMPT"
+    [ -f "$PFX/openmpt-$OPENMPT-makefile" ] && return
+    tarball openmpt-mk "https://lib.openmpt.org/files/libopenmpt/src/libopenmpt-$OPENMPT+release.makefile.tar.gz" $OPENMPT_SHA
+    make -C "$SRC/openmpt-mk" -j3 CONFIG=gcc TOOLCHAIN_PREFIX=arm-linux-gnueabihf- \
+        CC=arm-linux-gnueabihf-gcc CXX=arm-linux-gnueabihf-g++ LD=arm-linux-gnueabihf-g++ AR=arm-linux-gnueabihf-ar \
+        CFLAGS="$ARMFLAGS" CXXFLAGS="$ARMFLAGS" SHARED_LIB=0 STATIC_LIB=1 EXAMPLES=0 OPENMPT123=0 TEST=0 \
+        NO_ZLIB=1 NO_MPG123=1 NO_OGG=1 NO_VORBIS=1 NO_VORBISFILE=1 NO_PORTAUDIO=1 NO_PORTAUDIOCPP=1 \
+        NO_PULSEAUDIO=1 NO_SDL2=1 NO_FLAC=1 NO_SNDFILE=1 bin/libopenmpt.a > "$BLD/openmpt.log" 2>&1
+    mkdir -p "$PFX/lib" "$PFX/include/libopenmpt"
+    # SDL3_mixer carries stb_vorbis too: rename libopenmpt's copy
+    arm-linux-gnueabihf-nm -g --defined-only "$SRC/openmpt-mk/bin/libopenmpt.a" 2>/dev/null |
+        awk '$3 ~ /^stb_vorbis_/ { print $3, "openmpt_" $3 }' | sort -u > "$BLD/openmpt.syms"
+    arm-linux-gnueabihf-objcopy --redefine-syms="$BLD/openmpt.syms" "$SRC/openmpt-mk/bin/libopenmpt.a" "$PFX/lib/libopenmpt.a"
+    cp "$SRC"/openmpt-mk/libopenmpt/*.h "$PFX/include/libopenmpt/"
+    touch "$PFX/openmpt-$OPENMPT-makefile"
 }
 
+# The engine at its pinned commit with patches/ on top, touched only when either changes
 fetch_pvz() {
+    local want
+    want="$PVZ $(cat /repo/patches/*.patch | sha256sum)"
+    [ "$(cat "$SRC/pvz.stamp" 2>/dev/null)" = "$want" ] && return
     [ -d "$SRC/pvz/.git" ] || git init -q "$SRC/pvz"
     git -C "$SRC/pvz" cat-file -e $PVZ 2>/dev/null ||
         git -C "$SRC/pvz" fetch -q --depth 1 https://github.com/nullptr97j/PvZ-PortMaster $PVZ
-    git -C "$SRC/pvz" checkout -q $PVZ
+    git -C "$SRC/pvz" checkout -q -f $PVZ
+    git -C "$SRC/pvz" apply /repo/patches/*.patch
+    echo "$want" > "$SRC/pvz.stamp"
 }
 
 build_pvz() {
@@ -127,6 +142,31 @@ game() {
     echo "newest glibc: $(arm-linux-gnueabihf-objdump -T "$P/pvz-portable" | grep -oE 'GLIBC_[0-9.]+' | sort -uV | tail -1)"
 }
 
+# The App Installer's zip: the engine and app/, with the licenses of what it carries, and nothing of the game
+app() {
+    local a=$OUT/app/PlantsVsZombies zip=$OUT/PlantsVsZombies-$APP_VERSION.zip
+    game
+    rm -rf "$a"
+    mkdir -p "$a/licenses"
+    cp -r /repo/app/. "$a/"
+    cp "$P/pvz-portable" "$a/"
+    sed -i "s/@VERSION@/$APP_VERSION/" "$a/app.puppy"
+    cp /repo/LICENSE "$a/licenses/LGPL-3.0.txt"
+    cp /repo/COPYING "$a/licenses/GPL-3.0.txt"
+    cp "$SRC/pvz/src/SexyAppFramework/LICENSE" "$a/licenses/PopCapFramework.txt"
+    cp "$SRC/sdl/LICENSE.txt" "$a/licenses/SDL3.txt"
+    cp "$SRC/mixer/LICENSE.txt" "$a/licenses/SDL3_mixer.txt"
+    cp "$SRC/openmpt-mk/LICENSE" "$a/licenses/libopenmpt.txt"
+    {
+        echo "pvz-portable is PvZ-PortMaster $PVZ with the patches of glOSports-pvz:"
+        echo "https://github.com/nullptr97j/PvZ-PortMaster/tree/$PVZ"
+        echo "It carries SDL $SDL, SDL_mixer $MIXER and libopenmpt $OPENMPT, unmodified."
+    } > "$a/licenses/SOURCES.txt"
+    rm -f "$zip"
+    (cd "$OUT/app" && zip -q -r -9 "$zip" PlantsVsZombies)
+    ls -l "$zip"
+}
+
 start() {
     local o=$OUT/start xvfb game res=/repo/game
     [ -f $res/main.pak ] || res=$P
@@ -138,15 +178,21 @@ start() {
     (DISPLAY=:9 SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy IS_PORTMASTER=1 QEMU_LD_PREFIX=/ \
         exec qemu-arm "$P/pvz-portable" -resdir=$res -savedir="$o/save" > "$o/game.log" 2>&1) &
     game=$!
-    for _ in $(seq 20); do kill -0 $game 2>/dev/null && sleep 1; done
+    # no window manager here to make it full screen: size the window like the console's screen
+    for _ in $(seq 40); do
+        kill -0 $game 2>/dev/null && ! grep -q 'Resource Loading Time' "$o/game.log" && sleep 1
+    done
+    DISPLAY=:9 xdotool search --onlyvisible --name . windowmove 0 0 windowsize 640 480 || true
+    sleep 3
     DISPLAY=:9 import -window root "$o/screen.png"
-    if kill -9 $game 2>/dev/null; then echo "still running after 20 s"; else wait $game || echo "exit code $?"; fi
+    if kill -9 $game 2>/dev/null; then echo "still running"; else wait $game || echo "exit code $?"; fi
     kill $xvfb
     tail -n 30 "$o/game.log"
 }
 
 case "${1:-game}" in
     game) game ;;
+    app) app ;;
     start) start ;;
-    *) sed -n '2,7p' "$0"; exit 1 ;;
+    *) sed -n '2,8p' "$0"; exit 1 ;;
 esac

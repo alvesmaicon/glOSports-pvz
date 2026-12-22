@@ -1,0 +1,10 @@
+# Plants vs. Zombies for goodluckOS's App Installer; build.sh app fills in the version.
+[ENTRY]
+CATEGORY=Games
+NAME=Plants vs. Zombies
+DESCRIPTION=The 2009 game, on PvZ-Portable: put main.pak and properties/ from your copy in HOME/pvz and open this
+DESCRIPTION_pt-BR=O jogo de 2009, no PvZ-Portable: coloque main.pak e properties/ da sua cópia em HOME/pvz e abra aqui
+COMMAND=sh pvz.sh
+ICON=icon.png
+VERSION=@VERSION@
+GPU=lima
