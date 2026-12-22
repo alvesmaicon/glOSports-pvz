@@ -1,0 +1,12 @@
+--- a/src/PvzpLib/PvzpStringFile.cpp
++++ b/src/PvzpLib/PvzpStringFile.cpp
+@@ -197,6 +197,9 @@ void PvzpStringListLoad(const char* theFileName)
+ 	if (!PvzpStringListReadFile(theFileName))
+ 		PvzpErrorMessageBox(std::format("Failed to load string list file '{}'", theFileName), "Error");
+ 	PvzpStringListConvertNewer();
++	// B is how a controller takes the shovel: the lawn's cursor can't reach it
++	if (gSexyAppBase->mIsPortmaster)
++		gSexyAppBase->SetString("ADVICE_CLICK_SHOVEL", "Press B to pick up the shovel!");
+ }
+ 
+ std::string_view PvzpStringListFind(std::string_view theName)

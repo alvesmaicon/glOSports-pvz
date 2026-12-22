@@ -1,0 +1,14 @@
+--- a/src/Lawn/Board.cpp
++++ b/src/Lawn/Board.cpp
+@@ -317,6 +317,11 @@ void Board::DisposeBoard()
+ 	mApp->mZenGarden->mBoard = nullptr;
+ 	mApp->CrazyDaveDie();
+ 	mApp->mEffectSystem->EffectSystemFreeAll();
++
++	// Now, not when this board is deleted at the end of the frame: a new board made meanwhile (restart, try again)
++	// would find the images loaded and lose them then
++	mApp->mResourceManager->ReleaseTrackedResources(mCutScene->mLoadedResourceNames);
++	ReleaseTrackedResources();
+ }
+ 
+ bool Board::AreEnemyZombiesOnScreen()
