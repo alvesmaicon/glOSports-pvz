@@ -2,11 +2,22 @@
 
 The engine of *Plants vs. Zombies: Game of the Year Edition* for goodluckOS's handhelds (32-bit ARM, GLES 2): [PvZ-PortMaster](https://github.com/nullptr97j/PvZ-PortMaster), the controller fork of [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable), built for armhf with SDL3, SDL3_mixer and libopenmpt inside.
 
-Work in progress: under qemu-arm it plays the first level, with sound and saves. It has not run on a console yet.
+Work in progress: it runs at 55 FPS on the GA36-MB (Allwinner A33). There is no release yet.
 
 ## The game's files
 
-The game is not here: it needs `main.pak` and the `properties/` folder from your own copy of the GOTY Edition (Steam or EA), in `HOME/pvz`. Steam's Mac version (1.0.41) works; both are inside `Plants vs. Zombies.app/Contents/Resources`.
+The game is not here: it needs `main.pak` and the `properties/` folder from your own copy of the GOTY Edition (Steam or EA), in `HOME/pvz`. Steam's Mac version (1.0.41) works; both files are inside `Plants vs. Zombies.app/Contents/Resources`.
+
+## Controls
+
+| Button | Action |
+| --- | --- |
+| D-pad, stick | Move the cursor |
+| A | Click, plant, collect |
+| B | Shovel |
+| L1, R1 | Previous and next seed packet |
+| X | Whack a Zombie's mallet, the Slot Machine's lever |
+| Start, Select | Menu (pauses the level) |
 
 Saves are in `HOME/.config/pvz`, the log in `HOME/logs/pvz.log`.
 

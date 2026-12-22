@@ -1,0 +1,23 @@
+--- a/src/SexyAppFramework/platform/default/Input.cpp
++++ b/src/SexyAppFramework/platform/default/Input.cpp
+@@ -193,7 +193,7 @@ void UpdateDPadState(SexyAppBase* base, float x, float y) {
+     base->mDPadY = y;
+ }
+ 
+-static Sexy::KeyCode TranslateSDLGamepadButton(SDL_GamepadButton sdlButton, bool isPortmaster) {
++static Sexy::KeyCode TranslateSDLGamepadButton(SDL_GamepadButton sdlButton, [[maybe_unused]] bool isPortmaster) {
+     switch (sdlButton) {
+         case SDL_GAMEPAD_BUTTON_SOUTH:          return KEYCODE_PAD_A;
+         case SDL_GAMEPAD_BUTTON_EAST:           return KEYCODE_PAD_B;
+@@ -203,8 +203,9 @@ static Sexy::KeyCode TranslateSDLGamepadButton(SDL_GamepadButton sdlButton, bool
+         case SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER: return KEYCODE_PAD_R1;
+         case SDL_GAMEPAD_BUTTON_LEFT_STICK:     return KEYCODE_PAD_L3;
+         case SDL_GAMEPAD_BUTTON_RIGHT_STICK:    return KEYCODE_PAD_R3;
+-        case SDL_GAMEPAD_BUTTON_START:          return KEYCODE_PAD_START;
+-        case SDL_GAMEPAD_BUTTON_BACK:           return isPortmaster ? KEYCODE_PAD_BACK : KEYCODE_ESCAPE;
++        // Escape opens and closes the menu, which pauses the level: the lawn's cursor can't reach its button
++        case SDL_GAMEPAD_BUTTON_START:
++        case SDL_GAMEPAD_BUTTON_BACK:           return KEYCODE_ESCAPE;
+         case SDL_GAMEPAD_BUTTON_GUIDE:          return KEYCODE_MENU;
+         case SDL_GAMEPAD_BUTTON_DPAD_UP:        return KEYCODE_PAD_UP;
+         case SDL_GAMEPAD_BUTTON_DPAD_DOWN:      return KEYCODE_PAD_DOWN;

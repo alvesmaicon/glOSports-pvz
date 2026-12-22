@@ -1,0 +1,123 @@
+--- a/src/PvzpLib/PvzpParticle.cpp
++++ b/src/PvzpLib/PvzpParticle.cpp
+@@ -1062,6 +1062,24 @@ void PvzpParticleEmitter::DrawParticle(Graphics* g, PvzpParticle* theParticle, P
+ 
+ void PvzpParticleSystem::Draw(Graphics* g)
+ {
++	// The award's rays are over a hundred additive quads, each up to the whole screen: too many pixels for a handheld's GPU
++	if (mEffectType == ParticleEffect::PARTICLE_SEED_PACKET_PICKUP && gSexyAppBase->Is3DAccelerated() &&
++		gSexyAppBase->mGLInterface->BeginGlow())
++	{
++		for (bool aGlow : { true, false })
++		{
++			for (PvzpListNode<ParticleEmitterID>* aNode = mEmitterList.mHead; aNode != nullptr; aNode = aNode->mNext)
++			{
++				PvzpParticleEmitter* aEmitter = mParticleHolder->mEmitters.DataArrayGet(static_cast<unsigned int>(aNode->mValue));
++				if (TestBit(aEmitter->mEmitterDef->mParticleFlags, static_cast<int>(ParticleFlags::PARTICLE_ADDITIVE)) == aGlow)
++					aEmitter->Draw(g);
++			}
++			if (aGlow)
++				gSexyAppBase->mGLInterface->EndGlow();
++		}
++		return;
++	}
++
+ 	for (PvzpListNode<ParticleEmitterID>* aNode = mEmitterList.mHead; aNode != nullptr; aNode = aNode->mNext)
+ 		mParticleHolder->mEmitters.DataArrayGet(static_cast<unsigned int>(aNode->mValue))->Draw(g);
+ }
+--- a/src/SexyAppFramework/graphics/GLInterface.cpp
++++ b/src/SexyAppFramework/graphics/GLInterface.cpp
+@@ -822,6 +822,13 @@ GLuint& TextureData::GetTextureF(float x, float y, float &width, float &height,
+ 	return p.mTexture;
+ }
+ 
++static constexpr int GLOW_WIDTH = 128;
++static constexpr int GLOW_HEIGHT = 96;
++static GLuint gGlowTexture = 0;
++static GLuint gGlowFbo = 0;
++static GLint gGlowOldFbo = 0;
++static GLint gGlowOldViewport[4];
++
+ static void SetLinearFilter(bool linear)
+ {
+ 	gLinearFilter = linear;
+@@ -1304,9 +1311,67 @@ void GLInterface::UpdateViewport()
+ 		windowHeight * vh / height);
+ }
+ 
++bool GLInterface::BeginGlow()
++{
++	GfxFlush();
++	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &gGlowOldFbo);
++	if (gGlowFbo == 0)
++	{
++		glGenTextures(1, &gGlowTexture);
++		glBindTexture(GL_TEXTURE_2D, gGlowTexture);
++		gAppliedTextureValid = false;
++		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, GLOW_WIDTH, GLOW_HEIGHT, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++		glGenFramebuffers(1, &gGlowFbo);
++		glBindFramebuffer(GL_FRAMEBUFFER, gGlowFbo);
++		glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, gGlowTexture, 0);
++	}
++	glBindFramebuffer(GL_FRAMEBUFFER, gGlowFbo);
++	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
++	{
++		glBindFramebuffer(GL_FRAMEBUFFER, gGlowOldFbo);
++		return false;
++	}
++	glGetIntegerv(GL_VIEWPORT, gGlowOldViewport);
++	glViewport(0, 0, GLOW_WIDTH, GLOW_HEIGHT);
++	glClear(GL_COLOR_BUFFER_BIT);
++	return true;
++}
++
++void GLInterface::EndGlow()
++{
++	GfxFlush();
++	glBindFramebuffer(GL_FRAMEBUFFER, gGlowOldFbo);
++	glViewport(gGlowOldViewport[0], gGlowOldViewport[1], gGlowOldViewport[2], gGlowOldViewport[3]);
++
++	const GfxDrawState anOldState = gDrawState;
++	const bool anOldLinearFilter = gLinearFilter;
++	SetLinearFilter(true);
++	SetBlendFunc(GL_ONE, GL_ONE);
++	SetMixedBlendMode(false);
++	gDrawState.useTexture = 1;
++	GfxBindTexture(gGlowTexture);
++	const float w = static_cast<float>(mWidth), h = static_cast<float>(mHeight);
++	const GLVertex aQuad[4] = {
++		{ 0.f, 0.f, 0.f, 0xFFFFFFFFu, 0.f, 1.f },
++		{ w,   0.f, 0.f, 0xFFFFFFFFu, 1.f, 1.f },
++		{ 0.f, h,   0.f, 0xFFFFFFFFu, 0.f, 0.f },
++		{ w,   h,   0.f, 0xFFFFFFFFu, 1.f, 0.f },
++	};
++	GfxBegin(GL_TRIANGLE_STRIP);
++	GfxAddVertices(aQuad, 4);
++	GfxFlush();
++	gDrawState = anOldState;
++	gLinearFilter = anOldLinearFilter;
++}
++
+ int GLInterface::Init(bool IsWindowed)
+ {
+ 	GfxFlush();
++	gGlowTexture = gGlowFbo = 0;
+ 	PlatformGLInit();
+ 
+ 	gProgram = shaderLoad(SHADER_CODE);
+--- a/src/SexyAppFramework/graphics/GLInterface.h
++++ b/src/SexyAppFramework/graphics/GLInterface.h
+@@ -218,6 +218,9 @@ public:
+ 
+ 	GLImage*				GetScreenImage();
+ 	void					UpdateViewport();
++	// Between these, additive drawing goes to a small texture that EndGlow adds to the screen once
++	bool					BeginGlow();
++	void					EndGlow();
+ 	int						Init(bool IsWindowed);
+ 	bool					Redraw(Rect* theClipRect = nullptr);
+ 	void					SetVideoOnlyDraw(bool videoOnly);

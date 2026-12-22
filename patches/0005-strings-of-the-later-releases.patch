@@ -1,0 +1,53 @@
+--- a/src/PvzpLib/PvzpStringFile.cpp
++++ b/src/PvzpLib/PvzpStringFile.cpp
+@@ -153,10 +153,50 @@ bool PvzpStringListReadFile(const char* theFileName)
+ 	return PvzpStringListReadItems(aFileContent.c_str());
+ }
+ 
++// Later releases (Steam's 1.2.0.1096, the Mac's 1.0.41) renamed a few strings: what scripts/make-compat-overrides.py
++// writes to a file on a PC, done here
++static void PvzpStringListConvertNewer()
++{
++	auto& aStrings = gSexyAppBase->mStringProperties;
++	auto aButton = aStrings.find("RESTART_LEVEL_BUTTON");
++	auto aNotMet = aStrings.find("NOT_ENCOUNTERED_YET_DESCRIPTION");
++	auto aPrice = aStrings.find("CRAZY_DAVE_1700");
++	if (aButton == aStrings.end() || aNotMet == aStrings.end() || aPrice == aStrings.end())
++		return;
++
++	aStrings["RESTART_LEVEL"] = aButton->second;
++	aStrings["NOT_ENCOUNTERED_YET"] = aNotMet->second;
++
++	// the engine gives a tenth of the price
++	const std::string aTag = "{SELL_PRICE}";
++	size_t aPos = aPrice->second.find(aTag);
++	if (aPos != std::string::npos && aPrice->second.compare(aPos + aTag.size(), 1, "0") != 0)
++		aPrice->second.insert(aPos + aTag.size(), "0");
++
++	const std::string aSuffix = "_HEADER";
++	for (const auto& [aKey, aHeader] : aStrings)
++	{
++		if (!aKey.ends_with("_DESCRIPTION_HEADER"))
++			continue;
++		auto aText = aStrings.find(aKey.substr(0, aKey.size() - aSuffix.size()));
++		if (aText == aStrings.end())
++			continue;
++		if (aText->first == "ZOMBONI_DESCRIPTION")
++		{
++			const std::string aLine = "{SHORTLINE}\n";
++			for (size_t aAt = aText->second.find(aLine); aAt != std::string::npos; aAt = aText->second.find(aLine, aAt))
++				aText->second.erase(aAt, aLine.size());
++		}
++		else
++			aText->second = aHeader + "\n" + aText->second;
++	}
++}
++
+ void PvzpStringListLoad(const char* theFileName)
+ {
+ 	if (!PvzpStringListReadFile(theFileName))
+ 		PvzpErrorMessageBox(std::format("Failed to load string list file '{}'", theFileName), "Error");
++	PvzpStringListConvertNewer();
+ }
+ 
+ std::string_view PvzpStringListFind(std::string_view theName)
