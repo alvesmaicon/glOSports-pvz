@@ -2,11 +2,11 @@
 
 The engine of *Plants vs. Zombies: Game of the Year Edition* for goodluckOS's handhelds (32-bit ARM, GLES 2): [PvZ-PortMaster](https://github.com/nullptr97j/PvZ-PortMaster), the controller fork of [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable), built for armhf with SDL3, SDL3_mixer and libopenmpt inside.
 
-It runs at about 55 FPS on the GA36-MB (Allwinner A33), played up to level 1-8 so far. The zip and how to install it are in the [releases](https://github.com/alvesmaicon/glOSports-pvz/releases).
+It runs at about 55 FPS on the GA36-MB (Allwinner A33), played up to level 1-10 so far. The zip and how to install it are in the [releases](https://github.com/alvesmaicon/glOSports-pvz/releases).
 
 ## The game's files
 
-The game is not here: it needs `main.pak` and the `properties/` folder from your own copy of the GOTY Edition (Steam or EA), in `HOME/pvz`. It was tested with Steam's Mac version (1.0.41), which has both inside `Plants vs. Zombies.app/Contents/Resources`. In the Windows version they are in the game's folder; the engine supports it, but this port was not tested with it.
+The game is not here: it needs `main.pak` and the `properties/` folder from your own copy of the GOTY Edition (Steam or EA), anywhere in HOME: the first start copies them to `HOME/pvz` (`app/pvz.sh`, with the screen in `native/setup.c` and the check of `main.pak` in `native/pakcheck.c`). It was tested with Steam's Mac version (1.0.41), which has both inside `Plants vs. Zombies.app/Contents/Resources`. In the Windows version they are in the game's folder; the engine supports it, but this port was not tested with it.
 
 ## Controls
 
@@ -33,4 +33,4 @@ It needs Docker. The versions it builds are pinned at the top of `build.sh`; `pa
 
 ## License
 
-LGPL-3.0-or-later, like the engine (`LICENSE`, `COPYING`). *Plants vs. Zombies* belongs to PopCap Games and Electronic Arts.
+LGPL-3.0-or-later, like the engine (`LICENSE`, `COPYING`). The first start's font is Pixelify Sans (OFL, `licenses/`), and the icon is PvZ-PortMaster's logo. *Plants vs. Zombies* belongs to PopCap Games and Electronic Arts.

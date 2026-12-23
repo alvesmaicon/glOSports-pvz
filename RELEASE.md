@@ -1,6 +1,8 @@
 *Plants vs. Zombies: Game of the Year Edition* (2009) for goodluckOS, as an app for its App Installer or to install by hand. The zip is an engine, [PvZ-PortMaster](https://github.com/nullptr97j/PvZ-PortMaster), with nothing of the game in it: it plays your own copy, bought on [Steam](https://store.steampowered.com/app/3590/).
 
-**This is a first release, so expect bugs.** It was played up to level 1-8 only, on a GA36-MB (Allwinner A33), where it runs at about 55 FPS. The rest of the adventure, the mini-games, the puzzles and survival have not been tried, nor has any other console. If something breaks, please open an issue with the level and the file `HOME/logs/pvz.log`.
+**New in this release:** a first-start screen that finds the game's files in any folder of HOME, copies them into place and says what is wrong when it can't.
+
+**It is still an early release, so expect bugs.** It was played up to level 1-10 only, on a GA36-MB (Allwinner A33), where it runs at about 55 FPS; a player reported that it runs well on an A23 too. The rest of the adventure, the mini-games, the puzzles and survival have not been tried, nor has any other console. If something breaks, please open an issue with the level and the file `HOME/logs/pvz.log`.
 
 ### The game's files
 
@@ -13,9 +15,9 @@ Steam has no Linux version of the game.
 
 ### Installing
 
-1. **The game's files.** Create a folder named `pvz` in the console's HOME (over USB, or with the card in a card reader) and copy `main.pak` and `properties` into it, so that there is `HOME/pvz/main.pak` and `HOME/pvz/properties`.
+1. **The game's files.** Copy `main.pak` and `properties`, side by side, to the console's HOME (over USB, or with the card in a card reader). Any folder will do, except `apps`; the whole game's folder works too.
 2. **The app.** Copy `PlantsVsZombies-*.zip` to the `apps` folder of HOME and install it with the App Installer. Without the App Installer, see below.
-3. **Open Plants vs. Zombies** in the launcher, among the games. If it goes straight back to the launcher, the files of step 1 are not in the right place.
+3. **Open Plants vs. Zombies** in the launcher, among the games. The first time, a screen shows it copying the game to `HOME/pvz` (about 45 MB), or says what is missing. The files of step 1 can then be deleted, unless `HOME/pvz` is where you put them.
 
 **Without the App Installer** (goodluckOS 0.1.0 has none): unzip `PlantsVsZombies-*.zip` into the `apps` folder of HOME, so that there is `HOME/apps/PlantsVsZombies/pvz.sh` (some unzip tools add a folder named after the zip in between: move `PlantsVsZombies` up if so). Open `HOME/apps.puppy` in a plain text editor, add these lines at the end, save it and restart the console, since the launcher reads that file when it starts.
 

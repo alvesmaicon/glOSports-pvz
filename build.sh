@@ -150,6 +150,11 @@ app() {
     mkdir -p "$a/licenses"
     cp -r /repo/app/. "$a/"
     cp "$P/pvz-portable" "$a/"
+    # the first start's screen, on the console's own SDL2, and the check of the player's main.pak
+    arm-linux-gnueabihf-gcc $ARMFLAGS -Wall -D_REENTRANT $(arm-linux-gnueabihf-pkg-config --cflags sdl2) \
+        /repo/native/setup.c -o "$a/setup" -lSDL2 -lSDL2_ttf -s
+    arm-linux-gnueabihf-gcc $ARMFLAGS -Wall -Wextra /repo/native/pakcheck.c -o "$a/pakcheck" -s
+    cp /repo/licenses/OFL.PixelifySans.txt "$a/licenses/"
     sed -i "s/@VERSION@/$APP_VERSION/" "$a/app.puppy"
     cp /repo/LICENSE "$a/licenses/LGPL-3.0.txt"
     cp /repo/COPYING "$a/licenses/GPL-3.0.txt"
