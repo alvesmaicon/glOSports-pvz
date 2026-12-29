@@ -1,0 +1,14 @@
+--- a/src/SexyAppFramework/SexyAppBase.cpp
++++ b/src/SexyAppFramework/SexyAppBase.cpp
+@@ -1925,6 +1925,11 @@ void SexyAppBase::Popup(const std::string& theString)
+ 
+ void SexyAppBase::SafeDeleteWidget(Widget* theWidget)
+ {
++	// Its images go now, not when it is deleted at the end of the frame: a screen opened meanwhile would find them
++	// loaded and lose them then
++	if (theWidget->mReleaseResourcesOnClose)
++		theWidget->ReleaseTrackedResources();
++
+ 	WidgetSafeDeleteInfo aWidgetSafeDeleteInfo;
+ 	aWidgetSafeDeleteInfo.mUpdateAppDepth = mUpdateAppDepth;
+ 	aWidgetSafeDeleteInfo.mWidget = theWidget;
