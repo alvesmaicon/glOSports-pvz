@@ -1,8 +1,8 @@
 *Plants vs. Zombies: Game of the Year Edition* (2009) for goodluckOS, as an app for its App Installer or to install by hand. The zip is an engine, [PvZ-PortMaster](https://github.com/nullptr97j/PvZ-PortMaster), with nothing of the game in it: it plays your own copy, bought on [Steam](https://store.steampowered.com/app/3590/).
 
-**New in this release:** a first-start screen that finds the game's files in any folder of HOME, copies them into place and says what is wrong when it can't.
+**New in this release:** the game no longer closes on Next Level after the zombies' notes that follow levels 1-9 and 2-9, or when it goes back to the list of mini-games after the achievements screen ([issue 1](https://github.com/alvesmaicon/glOSports-pvz/issues/1)). To update, install the new zip over the old one: the game's files and the saves stay.
 
-**It is still an early release, so expect bugs.** It was played up to level 1-10 only, on a GA36-MB (Allwinner A33), where it runs at about 55 FPS; a player reported that it runs well on an A23 too. The rest of the adventure, the mini-games, the puzzles and survival have not been tried, nor has any other console. If something breaks, please open an issue with the level and the file `HOME/logs/pvz.log`.
+**It is still an early release, so expect bugs.** It was played up to level 2-9 only, on a GA36-MB (Allwinner A33), where it runs at about 55 FPS, and on an R36S (RK3326); a player reported that it runs well on an A23 too. The rest of the adventure, the mini-games, the puzzles and survival have not been tried, nor has any other console. If something breaks, please open an issue with the level and the file `HOME/logs/pvz.log`.
 
 ### The game's files
 
