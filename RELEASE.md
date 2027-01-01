@@ -1,8 +1,8 @@
 *Plants vs. Zombies: Game of the Year Edition* (2009) for goodluckOS, as an app for its App Installer or to install by hand. The zip is an engine, [PvZ-PortMaster](https://github.com/nullptr97j/PvZ-PortMaster), with nothing of the game in it: it plays your own copy, bought on [Steam](https://store.steampowered.com/app/3590/).
 
-**New in this release:** the game no longer closes on Next Level after the zombies' notes that follow levels 1-9 and 2-9, or when it goes back to the list of mini-games after the achievements screen ([issue 1](https://github.com/alvesmaicon/glOSports-pvz/issues/1)). To update, install the new zip over the old one: the game's files and the saves stay.
+**New in this release:** the Zen Garden shows which buttons open the shop (X) and go back to the main menu, which the cursor can't reach, and its tutorial says to press X. Last Stand's Start Onslaught and the Tree of Wisdom's shop show theirs too. Start and Select now open the menu in the garden, where they did nothing, and the shovel's hint names the right button when goodluckOS's Confirm button is set to B. To update, install the new zip over the old one: the game's files and the saves stay.
 
-**It is still an early release, so expect bugs.** It was played up to level 2-9 only, on a GA36-MB (Allwinner A33), where it runs at about 55 FPS, and on an R36S (RK3326); a player reported that it runs well on an A23 too. The rest of the adventure, the mini-games, the puzzles and survival have not been tried, nor has any other console. If something breaks, please open an issue with the level and the file `HOME/logs/pvz.log`.
+**It is still an early release, so expect bugs.** It was played up to level 5-5 only, on a GA36-MB (Allwinner A33), where it runs at about 55 FPS, and on an R36S (RK3326); a player reported that it runs well on an A23 too. The rest of the adventure, the mini-games, the puzzles and survival have not been tried, nor has any other console. If something breaks, please open an issue with the level and the file `HOME/logs/pvz.log`.
 
 ### The game's files
 

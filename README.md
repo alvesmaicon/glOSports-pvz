@@ -2,7 +2,7 @@
 
 The engine of *Plants vs. Zombies: Game of the Year Edition* for goodluckOS's handhelds (32-bit ARM, GLES 2): [PvZ-PortMaster](https://github.com/nullptr97j/PvZ-PortMaster), the controller fork of [PvZ-Portable](https://github.com/wszqkzqk/PvZ-Portable), built for armhf with SDL3, SDL3_mixer and libopenmpt inside.
 
-It runs at about 55 FPS on the GA36-MB (Allwinner A33) and runs on the R36S (RK3326) too, played up to level 2-9 so far. The zip and how to install it are in the [releases](https://github.com/alvesmaicon/glOSports-pvz/releases).
+It runs at about 55 FPS on the GA36-MB (Allwinner A33) and runs on the R36S (RK3326) too, played up to level 5-5 so far. The zip and how to install it are in the [releases](https://github.com/alvesmaicon/glOSports-pvz/releases).
 
 ## The game's files
 
