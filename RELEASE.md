@@ -35,10 +35,12 @@ ICON=/home/player/apps/PlantsVsZombies/icon.png
 | --- | --- |
 | D-pad, stick | Move the cursor |
 | A | Click, plant, collect |
-| B | Take the shovel (then A on a plant digs it up) |
-| L1, R1 | Previous and next seed packet |
-| X | Whack a Zombie's mallet, the Slot Machine's lever |
+| B | Take the shovel (then A on a plant digs it up); in the Zen Garden, back to the main menu |
+| L1, R1 | Previous and next seed packet, or Zen Garden tool |
+| X | The Zen Garden's shop, Last Stand's Start Onslaught, Whack a Zombie's mallet, the Slot Machine's lever |
 | Start, Select | Menu (pauses the level) |
+
+With goodluckOS's Confirm button set to B, A and B trade places; the letters on the screen follow it.
 
 During a level the cursor stays on the lawn, so the shovel and the seed packets are on the buttons. Saves are in `HOME/.config/pvz`: updates and uninstalls of the app keep them.
 

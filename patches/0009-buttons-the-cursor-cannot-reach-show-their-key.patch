@@ -1,0 +1,107 @@
+--- a/src/Lawn/Board.cpp
++++ b/src/Lawn/Board.cpp
+@@ -7236,6 +7236,20 @@ void Board::DrawFadeOut(Graphics* g)
+ 	g->FillRect(0, 0, mWidth, mHeight);
+ }
+ 
++// The controller's button for one the lawn's cursor can't click
++static void DrawPadHint(Graphics* g, int theX, int theY, const std::string& theLabel)
++{
++	for (int aRadius : { 15, 13 })
++	{
++		Point aCircle[24];
++		for (int i = 0; i < 24; i++)
++			aCircle[i] = Point(theX + lround(aRadius * cos(i * M_PI / 12)), theY + lround(aRadius * sin(i * M_PI / 12)));
++		g->SetColor(aRadius == 15 ? Color(255, 240, 180) : Color(40, 40, 40));
++		g->PolyFill(aCircle, 24, true);
++	}
++	PvzpDrawString(g, theLabel, theX, theY + 6, Sexy::FONT_DWARVENTODCRAFT18, Color::White, DS_ALIGN_CENTER);
++}
++
+ void Board::DrawTopRightUI(Graphics* g)
+ {
+ 	if (mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
+@@ -7259,6 +7273,8 @@ void Board::DrawTopRightUI(Graphics* g)
+ 	}
+ 	mMenuButton->Draw(g);
+ 	g->SetColorizeImages(false);
++	if (mApp->mControllerMode && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN && !mMenuButton->mBtnNoDraw)
++		DrawPadHint(g, mMenuButton->mX, mMenuButton->mY + 26, mApp->mPadClickIsB ? "A" : "B");
+ 
+ 	if (mStoreButton && mApp->mGameMode != GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
+ 	{
+@@ -7269,6 +7285,8 @@ void Board::DrawTopRightUI(Graphics* g)
+ 		}
+ 		mStoreButton->Draw(g);
+ 		g->SetColorizeImages(false);
++		if (mApp->mControllerMode && !mStoreButton->mBtnNoDraw)
++			DrawPadHint(g, mStoreButton->mX, mStoreButton->mY + 20, "X");
+ 	}
+ }
+ 
+@@ -7523,6 +7541,8 @@ void Board::DrawUITop(Graphics* g)
+ 	if (mStoreButton && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_LAST_STAND)
+ 	{
+ 		mStoreButton->Draw(g);
++		if (mApp->mControllerMode && !mStoreButton->mBtnNoDraw)
++			DrawPadHint(g, mStoreButton->mX, mStoreButton->mY + 23, "X");
+ 	}
+ 
+ 	if ((mApp->mGameMode == GameMode::GAMEMODE_UPSELL || mApp->mGameMode == GameMode::GAMEMODE_INTRO) && mCutScene->mUpsellHideBoard)
+@@ -7793,6 +7813,9 @@ void Board::KeyDown(KeyCode theKey)
+ 	}
+ 	else if (theKey == KeyCode::KEYCODE_ESCAPE)
+ 	{
++		// In the garden a controller always has a tool in hand
++		if (mApp->mControllerMode && mApp->mGameMode == GameMode::GAMEMODE_CHALLENGE_ZEN_GARDEN)
++			ClearCursor();
+ 		if (mCursorObject->mCursorType != CursorType::CURSOR_TYPE_NORMAL)
+ 		{
+ 			RefreshSeedPacketFromCursor();
+--- a/src/PvzpLib/PvzpStringFile.cpp
++++ b/src/PvzpLib/PvzpStringFile.cpp
+@@ -197,9 +197,12 @@ void PvzpStringListLoad(const char* theFileName)
+ 	if (!PvzpStringListReadFile(theFileName))
+ 		PvzpErrorMessageBox(std::format("Failed to load string list file '{}'", theFileName), "Error");
+ 	PvzpStringListConvertNewer();
+-	// B is how a controller takes the shovel: the lawn's cursor can't reach it
++	// The lawn's cursor can't reach the shovel or the garden's shop: a controller has a button for each
+ 	if (gSexyAppBase->mIsPortmaster)
+-		gSexyAppBase->SetString("ADVICE_CLICK_SHOVEL", "Press B to pick up the shovel!");
++	{
++		gSexyAppBase->SetString("ADVICE_CLICK_SHOVEL", std::format("Press {} to pick up the shovel!", gSexyAppBase->mPadClickIsB ? "A" : "B"));
++		gSexyAppBase->SetString("ADVICE_ZEN_GARDEN_VISIT_STORE", "Your plants need fertilizer to grow!\nPress X to visit the shop and pick up some fertilizer!");
++	}
+ }
+ 
+ std::string_view PvzpStringListFind(std::string_view theName)
+--- a/src/SexyAppFramework/SexyAppBase.h
++++ b/src/SexyAppFramework/SexyAppBase.h
+@@ -386,6 +386,7 @@ public:
+ 	bool 					mFastForwardKeybind = false;
+ 
+ 	bool 					mIsPortmaster;
++	bool 					mPadClickIsB = false;
+ 	GamepadState  			mGamepadState;
+ 
+ protected:
+--- a/src/SexyAppFramework/platform/default/Input.cpp
++++ b/src/SexyAppFramework/platform/default/Input.cpp
+@@ -23,6 +23,7 @@
+ #include <SDL3/SDL_gamepad.h>
+ 
+ #include <algorithm>
++#include <cstring>
+ #include <iostream>
+ 
+ #include "SexyAppBase.h"
+@@ -422,6 +423,9 @@ void SexyAppBase::InitInput()
+     // SDL3 CHANGE: Added SDL_INIT_GAMEPAD to initialize controller support
+     SDL_InitSubSystem(SDL_INIT_EVENTS | SDL_INIT_GAMEPAD);
+     mIsPortmaster = std::getenv("IS_PORTMASTER") != nullptr;
++    // The button that clicks is A, or B with goodluckOS's "Confirm button" on B: the hints name the printed one
++    const char* aMapping = std::getenv("SDL_GAMECONTROLLERCONFIG");
++    mPadClickIsB = aMapping && std::strstr(aMapping, ",a:b0,");
+ }
+ 
+ static void RecordDemoMousePosition(SexyAppBase* theApp, int theX, int theY)
